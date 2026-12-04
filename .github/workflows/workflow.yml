@@ -1,0 +1,26 @@
+name: Solar System Workflow
+
+on:
+    push:
+        branches:
+            - main
+            - feature/solar-system-workflow
+jobs:
+    unit-testing:
+        name: unit-testing
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: checkout
+              uses: actions/checkout@v7.0.1
+
+            - name: setup node
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+            
+            - name: install npm
+              run: npm install
+
+            - name: run unit testing
+              run: npm test
