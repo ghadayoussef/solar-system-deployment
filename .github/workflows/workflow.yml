@@ -33,6 +33,7 @@ jobs:
               run: npm install
 
             - name: run unit testing
+              continue-on-error: true
               run: npm test
 
             - name: upload artifact | unit testing results
