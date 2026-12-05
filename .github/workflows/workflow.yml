@@ -39,5 +39,5 @@ jobs:
             - name: upload artifact | unit testing results
               uses: actions/upload-artifact@v7
               with:
-                name: unit-test-results
-                path: unit-test-results.xml
+                name: test-results
+                path: test-results.xml
