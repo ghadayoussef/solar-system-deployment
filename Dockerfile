@@ -14,4 +14,4 @@ ENV MONGO_PASSWORD='SuperPassword'
 
 EXPOSE 3000
 
-CMD['npm', 'start']
+CMD ["npm", "start"]
