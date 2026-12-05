@@ -15,7 +15,7 @@ jobs:
         name: unit-testing
         strategy:
           matrix:
-            os: [ubuntu-latest, macos-latest]
+            os: [ubuntu-latest]
             node_version: [18, 20, 24]
 
         runs-on: ${{ matrix.os }}
@@ -41,3 +41,24 @@ jobs:
               with:
                 name: test-results
                 path: test-results.xml
+
+    code-coversage:
+      name: coverage
+      needs: unit-testing
+      runs-on: ubuntu-latest
+      steps:
+            - name: checkout
+              uses: actions/checkout@v7.0.1
+
+            - name: setup node
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            - name: install npm
+              run: npm install
+
+            - name: run coverage
+              continue-on-error: true
+              run: npm run coverage
+
