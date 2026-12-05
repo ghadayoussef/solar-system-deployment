@@ -59,11 +59,10 @@ jobs:
               run: npm install
 
             - name: run coverage
-              id: node_coverage
               run: npm run coverage
 
             - name: upload artifact | unit testing results
-              if: always() && (steps.node_coverage.outcome == 'success' || steps.node_coverage.outcome == 'failure')
+              if: always()
               uses: actions/upload-artifact@v7
               with:
                 name: coverage-results
