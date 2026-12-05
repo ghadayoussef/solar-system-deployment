@@ -34,3 +34,9 @@ jobs:
 
             - name: run unit testing
               run: npm test
+
+            - name: upload artifact | unit testing results
+              uses: actions/upload-artifact@v
+              with:
+                name: unit-test-results
+                path: unit-test-results.xml
