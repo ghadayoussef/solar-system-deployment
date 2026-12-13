@@ -182,15 +182,6 @@ jobs:
         - name: checkout
           uses: actions/checkout@v7.0.1
 
-        # TEMPORARY: print the OIDC token's claims (not the token) to debug the trust policy
-        - name: debug OIDC claims
-          run: |
-            TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
-            PAYLOAD=$(echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+')
-            while [ $(( ${#PAYLOAD} % 4 )) -ne 0 ]; do PAYLOAD="$PAYLOAD="; done
-            echo "$PAYLOAD" | base64 -d | jq '{sub, aud, iss, repository, ref}'
-
         - name: Configure AWS Credentials (OIDC role)
           uses: aws-actions/configure-aws-credentials@v6.3.2
           with:

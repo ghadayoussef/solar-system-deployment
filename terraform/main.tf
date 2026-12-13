@@ -24,9 +24,11 @@ module "iam" {
   cluster_role_name = var.cluster_role_name
   node_role_name    = var.node_role_name
 
-  github_repository = var.github_repository # "ghadayoussef/solar-system-deployment"
-  github_branch     = var.github_branch     # "main"
-  tags              = var.tags
+  github_repository    = var.github_repository # "ghadayoussef/solar-system-deployment"
+  github_branch        = var.github_branch
+  github_owner_id      = var.github_owner_id
+  github_repository_id = var.github_repository_id # "main"
+  tags                 = var.tags
 }
 
 module "eks" {
@@ -75,7 +77,7 @@ module "eks_addons" {
   cluster_name          = module.eks.cluster_name
   enable_ebs_csi_driver = false
   tags                  = var.tags
-  depends_on            = [
-                            module.node_group
-                          ]
+  depends_on = [
+    module.node_group
+  ]
 }

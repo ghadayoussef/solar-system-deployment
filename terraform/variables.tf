@@ -85,6 +85,18 @@ variable "github_repository" {
   default     = "ghadayoussef/solar-system-deployment"
 }
 
+variable "github_owner_id" {
+  description = "Numeric ID of the GitHub account that owns the repo (part of the OIDC sub claim)"
+  type        = string
+  default     = "20142361"
+}
+
+variable "github_repository_id" {
+  description = "Numeric ID of the GitHub repository (part of the OIDC sub claim)"
+  type        = string
+  default     = "1483907250"
+}
+
 variable "github_branch" {
   description = "Github Branch"
   type        = string

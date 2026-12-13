@@ -23,3 +23,13 @@ variable "github_branch" {
   description = "Github Branch"
   type        = string
 }
+
+variable "github_owner_id" {
+  description = "Numeric ID of the GitHub user/org that owns the repo (part of the OIDC sub claim)"
+  type        = string
+}
+
+variable "github_repository_id" {
+  description = "Numeric ID of the GitHub repository (part of the OIDC sub claim)"
+  type        = string
+}

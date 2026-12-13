@@ -75,6 +75,14 @@ resource "aws_iam_role_policy_attachment" "ecr_pull_policy" {
 }
 
 
+# GitHub's OIDC "sub" claim includes the owner and repo IDs, e.g.
+# repo:ghadayoussef@20142361/solar-system-deployment@1483907250:ref:refs/heads/main
+locals {
+  github_owner        = split("/", var.github_repository)[0]
+  github_repo         = split("/", var.github_repository)[1]
+  github_oidc_subject = "repo:${local.github_owner}@${var.github_owner_id}/${local.github_repo}@${var.github_repository_id}:ref:refs/heads/${var.github_branch}"
+}
+
 resource "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
 
@@ -104,7 +112,7 @@ resource "aws_iam_role" "github_actions" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/${var.github_branch}"
+            "token.actions.githubusercontent.com:sub" = local.github_oidc_subject
           }
         }
       }
