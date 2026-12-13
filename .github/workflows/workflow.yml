@@ -10,6 +10,7 @@ env:
   MONGO_URI: ${{ secrets.MONGO_URI }}
   MONGO_USERNAME: ${{ secrets.MONGO_USERNAME }}
   MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
 jobs:
     unit-testing:
         name: unit-testing
@@ -108,5 +109,132 @@ jobs:
             push: true
             tags: ${{ vars.DOCKERHUB_USERNAME }}/solar-system-tag:${{github.sha}}
 
-          
+    terraform:
+      name: Terraform Deployment
+      needs: docker
+      runs-on: ubuntu-latest
+
+      # Values the deploy job reads from this job
+      outputs:
+        cluster_name: ${{ steps.tf_outputs.outputs.cluster_name }}
+        github_actions_role_arn: ${{ steps.tf_outputs.outputs.github_actions_role_arn }}
+
+      steps:
+        - name: checkout
+          uses: actions/checkout@v7.0.1
+
+        - name: setup terraform
+          uses: hashicorp/setup-terraform@v4
+          with:
+            terraform_version: "1.14.6"
+            # The wrapper adds extra text to stdout, which breaks `terraform output -raw`
+            terraform_wrapper: false
+
+        # Terraform creates the GitHub Actions role, so this job can't use it:
+        # it keeps the access keys (and needs broad permissions anyway).
+        - name: Configure AWS Credentials
+          uses: aws-actions/configure-aws-credentials@v6.3.2
+          with:
+            aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+            aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+            aws-region: ${{ env.AWS_REGION }}
+
+        - name: terraform working directory
+          run: terraform init
+          working-directory: ./terraform
+                  
+        - name: terraform validate
+          run: terraform validate
+          working-directory: ./terraform
+                
+        - name: terraform plan
+          run: terraform plan
+          working-directory: ./terraform
+           
+        - name: terraform apply
+          run: terraform apply -auto-approve
+          working-directory: ./terraform
+
+        - name: read terraform outputs
+          id: tf_outputs
+          run: |
+            echo "cluster_name=$(terraform output -raw cluster_name)" >> "$GITHUB_OUTPUT"
+            echo "github_actions_role_arn=$(terraform output -raw github_actions_role_arn)" >> "$GITHUB_OUTPUT"
+          working-directory: ./terraform
+
+
+    deploy:
+      name: k8s deployment
+      needs: terraform
+      # The GitHub Actions role only trusts the main branch
+      if: github.ref == 'refs/heads/main'
+      runs-on: ubuntu-latest
+
+      # Required so the job can request an OIDC token from GitHub
+      permissions:
+        id-token: write
+        contents: read
+
+      env:
+        CLUSTER_NAME: ${{ needs.terraform.outputs.cluster_name }}
+
+      steps:
+        - name: checkout
+          uses: actions/checkout@v7.0.1
+
+        - name: Configure AWS Credentials (OIDC role)
+          uses: aws-actions/configure-aws-credentials@v6.3.2
+          with:
+            role-to-assume: ${{ needs.terraform.outputs.github_actions_role_arn }}
+            aws-region: ${{ env.AWS_REGION }}
+
+        - name: update kubeconfig
+          run: aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME"
+
+        # Point the manifest at the image this run pushed (not :latest)
+        - name: set image tag
+          run: |
+            sed -i "s|image: .*solar-system-tag.*|image: ${{ vars.DOCKERHUB_USERNAME }}/solar-system-tag:${{ github.sha }}|" deployment.yml
+            grep "image:" deployment.yml
+          working-directory: ./k8s
+
+        - name: deploy k8s manifests
+          run: |
+            kubectl apply -f deployment.yml
+            kubectl apply -f service.yml
+            kubectl rollout status deployment/microservice --timeout=180s
+          working-directory: ./k8s
+
+        - name: describe svc
+          run: kubectl describe svc microservice-service
+
+        - name: Wait for LoadBalancer and get Website URL
+          run: |
+            echo "Waiting for AWS Load Balancer..."
+
+            for i in {1..30}; do
+              LB_HOST=$(kubectl get svc microservice-service \
+                -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+
+              if [ -n "$LB_HOST" ]; then
+                WEBSITE_URL="http://$LB_HOST"
+
+                echo "Website is ready: $WEBSITE_URL"
+
+                echo "## Solar System Deployment" >> "$GITHUB_STEP_SUMMARY"
+                echo "" >> "$GITHUB_STEP_SUMMARY"
+                echo "[Open Solar System Website]($WEBSITE_URL)" >> "$GITHUB_STEP_SUMMARY"
+
+                exit 0
+              fi
+
+              echo "Load Balancer is not ready yet. Attempt $i/30"
+              sleep 10
+            done
+
+            echo "Load Balancer was not provisioned within 5 minutes."
+            exit 1
+
+
+
 
