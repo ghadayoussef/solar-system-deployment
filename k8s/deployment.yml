@@ -17,3 +17,7 @@ spec:
           image: ghadayoussef/solar-system-tag
           ports:
           - containerPort: 3000
+          # MONGO_URI, MONGO_USERNAME, MONGO_PASSWORD (created by the deploy job)
+          envFrom:
+            - secretRef:
+                name: mongo-db-creds

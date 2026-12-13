@@ -198,6 +198,16 @@ jobs:
             grep "image:" deployment.yml
           working-directory: ./k8s
 
+        # The app crashes on start without MONGO_URI, so give the pods the
+        # same values the docker test uses (from the workflow-level env)
+        - name: create mongo secret
+          run: |
+            kubectl create secret generic mongo-db-creds \
+              --from-literal=MONGO_URI="$MONGO_URI" \
+              --from-literal=MONGO_USERNAME="$MONGO_USERNAME" \
+              --from-literal=MONGO_PASSWORD="$MONGO_PASSWORD" \
+              --dry-run=client -o yaml | kubectl apply -f -
+
         - name: deploy k8s manifests
           run: |
             kubectl apply -f deployment.yml
